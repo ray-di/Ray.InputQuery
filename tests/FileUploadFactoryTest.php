@@ -9,6 +9,11 @@ use Koriym\FileUpload\FileUpload;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
+use function file_put_contents;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
+
 use const UPLOAD_ERR_NO_FILE;
 use const UPLOAD_ERR_OK;
 
@@ -26,12 +31,15 @@ final class FileUploadFactoryTest extends TestCase
         $method = new ReflectionMethod($this, 'dummyMethodForFileUpload');
         $param = $method->getParameters()[0];
 
+        $tmpName = tempnam(sys_get_temp_dir(), 'iq');
+        file_put_contents($tmpName, 'plain text');
+
         $filesData = [
             'upload' => [
                 'name' => 'test.txt',
                 'type' => 'text/plain',
                 'size' => 100,
-                'tmp_name' => '/tmp/test',
+                'tmp_name' => $tmpName,
                 'error' => UPLOAD_ERR_OK,
             ],
         ];
@@ -42,6 +50,7 @@ final class FileUploadFactoryTest extends TestCase
         ];
 
         $result = $this->factory->createFromFiles($param, $filesData, $validationOptions);
+        unlink($tmpName);
 
         $this->assertInstanceOf(FileUpload::class, $result);
     }

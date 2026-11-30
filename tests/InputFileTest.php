@@ -16,6 +16,11 @@ use Ray\InputQuery\Fake\InputFileValidationInput;
 use Ray\InputQuery\Fake\InputFileWithOptionsInput;
 use Ray\InputQuery\Fake\MultipleInputFileAttributesInput;
 
+use function file_put_contents;
+use function sys_get_temp_dir;
+use function tempnam;
+use function unlink;
+
 use const UPLOAD_ERR_OK;
 
 final class InputFileTest extends TestCase
@@ -102,6 +107,21 @@ final class InputFileTest extends TestCase
         $this->assertStringContainsString('File size exceeds maximum allowed size', $input->avatar->message);
     }
 
+    private const JPEG = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9";
+    private const PDF = "%PDF-1.4\n%%EOF\n";
+
+    /** @var list<string> */
+    private array $tempFiles = [];
+
+    private function tempFile(string $content): string
+    {
+        $file = tempnam(sys_get_temp_dir(), 'iq');
+        file_put_contents($file, $content);
+        $this->tempFiles[] = $file;
+
+        return $file;
+    }
+
     public function testFileValidationTypeError(): void
     {
         // Simulate $_FILES data with wrong type
@@ -109,7 +129,7 @@ final class InputFileTest extends TestCase
             'name' => 'document.pdf',
             'type' => 'application/pdf',
             'size' => 500,
-            'tmp_name' => '/tmp/document',
+            'tmp_name' => $this->tempFile(self::PDF),
             'error' => UPLOAD_ERR_OK,
         ];
 
@@ -129,7 +149,7 @@ final class InputFileTest extends TestCase
             'name' => 'small.jpg',
             'type' => 'image/jpeg',
             'size' => 500,
-            'tmp_name' => '/tmp/small',
+            'tmp_name' => $this->tempFile(self::JPEG),
             'error' => UPLOAD_ERR_OK,
         ];
 
@@ -149,7 +169,7 @@ final class InputFileTest extends TestCase
             'name' => 'document.pdf',
             'type' => 'image/jpeg', // Valid type but invalid extension
             'size' => 500,
-            'tmp_name' => '/tmp/document',
+            'tmp_name' => $this->tempFile(self::JPEG),
             'error' => UPLOAD_ERR_OK,
         ];
 
@@ -169,7 +189,7 @@ final class InputFileTest extends TestCase
             'name' => 'image.jpg',
             'type' => 'image/jpeg',
             'size' => 500,
-            'tmp_name' => '/tmp/image',
+            'tmp_name' => $this->tempFile(self::JPEG),
             'error' => UPLOAD_ERR_OK,
         ];
 
@@ -188,7 +208,7 @@ final class InputFileTest extends TestCase
             'name' => 'image.JPG', // Uppercase extension
             'type' => 'image/jpeg',
             'size' => 500,
-            'tmp_name' => '/tmp/image',
+            'tmp_name' => $this->tempFile(self::JPEG),
             'error' => UPLOAD_ERR_OK,
         ];
 
@@ -221,7 +241,9 @@ final class InputFileTest extends TestCase
 
     protected function tearDown(): void
     {
-        // Clean up $_FILES
         $_FILES = [];
+        foreach ($this->tempFiles as $file) {
+            @unlink($file);
+        }
     }
 }
