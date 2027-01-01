@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `#[Input]` parameters now receive `user_name`, `user-name` and `UserName` keys for `$userName`, as the README describes. An optional parameter that was left at its default when such a key was sent now takes the value.
+
 ## [1.2.0] - 2026-11-30
 
 ### Changed
