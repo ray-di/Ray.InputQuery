@@ -191,6 +191,7 @@ final class InputQuery implements InputQueryInterface
     {
         $type = $param->getType();
         $paramName = $param->getName();
+        $query = $this->withParamName($paramName, $query);
 
         // Handle union types (e.g., FileUpload|ErrorFileUpload)
         if ($type instanceof ReflectionUnionType) {
@@ -480,6 +481,31 @@ final class InputQuery implements InputQueryInterface
         }
 
         return $nestedQuery;
+    }
+
+    /**
+     * @param Query $query
+     *
+     * @return Query
+     */
+    private function withParamName(string $paramName, array $query): array
+    {
+        if (array_key_exists($paramName, $query)) {
+            return $query;
+        }
+
+        /** @psalm-suppress MixedAssignment */
+        foreach ($query as $key => $value) {
+            /** @psalm-suppress RedundantCastGivenDocblockType -- a list has int keys */
+            $key = (string) $key;
+            if ($this->toCamelCase($key) === $paramName || lcfirst($key) === $paramName) {
+                $query[$paramName] = $value;
+
+                return $query;
+            }
+        }
+
+        return $query;
     }
 
     private function toCamelCase(string $string): string
